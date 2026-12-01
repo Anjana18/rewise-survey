@@ -89,6 +89,13 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .check input{width:20px;height:20px;margin-top:1px;accent-color:var(--accent);flex:none}
 input[type=email],input[type=number],input[type=password]{width:100%;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit}
 .fbox input{background:var(--card)}
+.phone{display:flex;gap:8px;min-width:0}
+.phone select{flex:0 0 auto;max-width:48%;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 10px;font:inherit;font-weight:700}
+.phone input{flex:1;min-width:0}
+.fq{margin:0;font-weight:800}
+.fbox .opt{background:var(--card)}
+.fbox .opt[aria-pressed="true"]{background:var(--tile-hover)}
+.fl > label{font-weight:700;font-size:14px}
 .chip{background:var(--tile);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px}
 input[type=tel],input[type=text]{width:100%;max-width:340px;border:2px solid var(--line);background:var(--tile);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
@@ -351,42 +358,53 @@ function levelUp(done){
     el("button",{class:"btn",type:"button",text:"Next level",onclick:question})));
 }
 function finish(){
-  const s=SURVEYS[state.kind], isStudent=state.kind==="student";
+  const isStudent=state.kind==="student";
+  const CODES=[["+91","India",/^[6-9]\d{9}$/],["+971","UAE",/^5\d{8}$/],["+966","Saudi Arabia",/^5\d{8}$/],["+974","Qatar",/^[3-7]\d{7}$/],["+965","Kuwait",/^[569]\d{7}$/],["+968","Oman",/^[79]\d{7}$/],["+973","Bahrain",/^[36]\d{7}$/],["+977","Nepal",/^9\d{9}$/],["+65","Singapore",/^[89]\d{7}$/],["+60","Malaysia",/^1\d{8,9}$/],["+1","USA / Canada",/^\d{10}$/],["+44","UK",/^7\d{9}$/],["+61","Australia",/^4\d{8}$/],["+81","Japan",/^[789]0\d{8}$/]];
   const field=(id,label,type,extra={})=>{ const inp=el("input",{id,type,...extra}); return [el("label",{class:"fl",for:id},el("span",{text:label}),inp),inp]; };
   const [fName,iName]=field("dName","Your name","text",{autocomplete:"name",maxlength:"80",required:""});
   const [fAge,iAge]=field("dAge","Your age","number",{min:"5",max:"100",inputmode:"numeric",required:""});
-  const [fEmail,iEmail]=field("dEmail",isStudent?"Your email (if you have one)":"Your email","email",{autocomplete:"email",maxlength:"120"});
-  const [fPhone,iPhone]=field("dPhone",isStudent?"Your phone (if you have one)":"Your phone number","tel",{autocomplete:"tel",maxlength:"20"});
-  const [fPEmail,iPEmail]=field("dPEmail","Parent or guardian's email","email",{maxlength:"120"});
-  const [fPPhone,iPPhone]=field("dPPhone","Parent or guardian's phone","tel",{maxlength:"20"});
+  const [fEmail,iEmail]=field("dEmail","Email","email",{autocomplete:"email",maxlength:"120",required:""});
+  const sCode=el("select",{id:"dCode","aria-label":"Country code"},CODES.map(([c,n])=>el("option",{value:c,text:`${n} ${c}`})));
+  const iPhone=el("input",{id:"dPhone",type:"tel",inputmode:"numeric",autocomplete:"tel-national",maxlength:"14",required:"",placeholder:"Mobile number"});
+  const fPhone=el("div",{class:"fl"},el("label",{for:"dPhone",text:"Phone number"}),el("div",{class:"phone"},sCode,iPhone));
+  const ownerLabel=el("span",{text:"Email and phone"});
+  let owner=isStudent?null:"self";
+  const ownerBtns=isStudent?[["self","My own"],["parent","My parent's or guardian's"]].map(([v,t])=>el("button",{class:"opt",type:"button","aria-pressed":"false",onclick:()=>{owner=v; ownerBtns.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v))); contactBox.hidden=false; fEmail.firstChild.textContent=v==="parent"?"Parent or guardian's email":"Your email"; fPhone.firstChild.textContent=v==="parent"?"Parent or guardian's phone":"Your phone"; status.textContent="";}},el("span",{class:"mark","aria-hidden":"true"}),el("span",{text:t}))):[];
+  ownerBtns.forEach((b,k)=>b.dataset.v=k?"parent":"self");
   const consent=el("input",{type:"checkbox",id:"dConsent"});
+  const contactBox=el("div",{class:"fgrid"},fEmail,fPhone);
+  if(isStudent) contactBox.hidden=true; else { fEmail.firstChild.textContent="Your email"; fPhone.firstChild.textContent="Your phone"; }
   const status=el("p",{class:"hint",role:"status"});
   const send=el("button",{class:"btn",type:"submit",text:"Submit and claim badge"});
   const form=el("form",{class:"card slide",novalidate:""},
     el("span",{class:"eyebrow",text:"Last step · Your player card"}),
     el("h2",{text:"Who's playing?"}),
     el("p",{class:"hint",text:"Only the Rewise research team sees these details. We use them to follow up about this study and the free trial, and we never share them."}),
-    el("div",{class:"fgrid"},fName,fAge,fEmail,fPhone),
-    isStudent?el("div",{class:"fbox"},
-      el("p",{class:"hint",text:"No phone or email of your own? Add your parent's instead."}),
-      el("div",{class:"fgrid"},fPEmail,fPPhone),
-      el("label",{class:"check",for:"dConsent"},consent,el("span",{text:"My parent or guardian knows I'm sharing these details."}))):null,
+    el("div",{class:"fgrid"},fName,fAge),
+    isStudent?el("div",{class:"fbox"},el("p",{class:"fq",text:"Whose email and phone will you give?"}),el("div",{class:"opts",role:"group","aria-label":"Whose contact details"},ownerBtns),contactBox,
+      el("label",{class:"check",for:"dConsent"},consent,el("span",{text:"My parent or guardian knows I'm sharing these details."}))):contactBox,
     status, el("div",{class:"actions"},el("button",{class:"btn ghost",type:"button",text:"Back",onclick:question}),send));
-  const v=x=>x.value.trim()||null;
+  const emailOk=x=>/^[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/.test(x) && !/\.\./.test(x);
+  const typo=x=>{ const d=x.split("@")[1]||""; const m={"gmail.con":"gmail.com","gmial.com":"gmail.com","gmai.com":"gmail.com","gamil.com":"gmail.com","gmail.co":"gmail.com","yahoo.con":"yahoo.com","hotmail.con":"hotmail.com","outlook.con":"outlook.com","gmail.in":"gmail.com"}; return m[d.toLowerCase()]; };
   form.addEventListener("submit",async e=>{
     e.preventDefault();
-    const d={name:v(iName),age:parseInt(iAge.value,10),email:v(iEmail),phone:v(iPhone),
-      parent_email:isStudent?v(iPEmail):null,parent_phone:isStudent?v(iPPhone):null,parent_consent:isStudent?consent.checked:false};
-    const emailOk=x=>!x||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x), phoneOk=x=>!x||/^[+\d][\d\s-]{6,18}$/.test(x);
+    const email=iEmail.value.trim(), digits=iPhone.value.replace(/[\s-]/g,""), code=CODES.find(c=>c[0]===sCode.value);
+    const age=parseInt(iAge.value,10);
     let err="";
-    if(!d.name) err="Please enter your name.";
-    else if(!(d.age>=5&&d.age<=100)) err="Please enter your age as a number.";
-    else if(![d.email,d.parent_email].every(emailOk)) err="That email doesn't look right. Check it and try again.";
-    else if(![d.phone,d.parent_phone].every(phoneOk)) err="That phone number doesn't look right. Use digits only, with the country code if you're outside India.";
-    else if(isStudent && !(d.email||d.phone||d.parent_email||d.parent_phone)) err="Add your own email or phone, or your parent's.";
-    else if(!isStudent && !(d.email||d.phone)) err="Add your email or phone number.";
-    else if(isStudent && d.age<18 && !d.parent_consent) err="Please tick the box to confirm your parent or guardian knows.";
+    if(!iName.value.trim()) err="Please enter your name.";
+    else if(!(age>=5&&age<=100)) err="Please enter your age as a number.";
+    else if(isStudent && !owner) err="Choose whose email and phone you're giving.";
+    else if(!email) err="Please enter an email address.";
+    else if(!emailOk(email)) err="That email isn't valid. It should look like name@example.com.";
+    else if(typo(email)) err=`Did you mean ${email.split("@")[0]}@${typo(email)}? Please check the email.`;
+    else if(!digits) err="Please enter a phone number.";
+    else if(!/^\d+$/.test(digits)) err="Use digits only for the phone number. The country code is picked from the list.";
+    else if(!code[2].test(digits)) err=`That doesn't look like a valid mobile number for ${code[1]}. Check the digits and the country code.`;
+    else if(isStudent && age<18 && !consent.checked) err="Please tick the box to confirm your parent or guardian knows.";
     if(err){ status.textContent=err; return; }
+    const phone=code[0]+" "+digits, parent=owner==="parent";
+    const d={name:iName.value.trim(),age,email:parent?null:email,phone:parent?null:phone,
+      parent_email:parent?email:null,parent_phone:parent?phone:null,parent_consent:isStudent?consent.checked:false};
     send.disabled=true; status.textContent="Saving your answers…";
     try{ await save(state.kind,state.answers,d); state.xp+=XP_LEVEL; done(); }
     catch(e2){ send.disabled=false; status.textContent="Couldn't save. Check your internet connection and tap Submit again."; }
