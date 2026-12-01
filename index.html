@@ -415,8 +415,12 @@ async function sb(path, body){
 }
 async function save(kind, answers, details){
   if(!LIVE){ try{ const a=JSON.parse(localStorage.getItem("rq_local")||"[]"); a.push({audience:kind,answers}); localStorage.setItem("rq_local",JSON.stringify(a)); }catch(e){} return; }
-  const id = (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
-  await sb("responses",{id,audience:kind,answers});
+  if(!state.responseId){
+    const id = (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+    await sb("responses",{id,audience:kind,answers});
+    state.responseId = id;
+  }
+  const id = state.responseId;
   await sb("respondents",{response_id:id,audience:kind,...details});
 }
 function sampleRows(){
