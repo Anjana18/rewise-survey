@@ -410,7 +410,8 @@ async function sb(path, body){
   if(!path.startsWith("rpc/")) h.Prefer="return=minimal";
   const r = await fetch(CONFIG.supabaseUrl.replace(/\/$/,"")+"/rest/v1/"+path,{method:"POST",headers:h,body:JSON.stringify(body)});
   if(!r.ok){ let code=""; try{ code=(await r.json()).code||""; }catch(e){} const err=new Error("HTTP "+r.status); err.code=code; throw err; }
-  return r.status===204?null:r.json();
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
 }
 async function save(kind, answers, details){
   if(!LIVE){ try{ const a=JSON.parse(localStorage.getItem("rq_local")||"[]"); a.push({audience:kind,answers}); localStorage.setItem("rq_local",JSON.stringify(a)); }catch(e){} return; }
