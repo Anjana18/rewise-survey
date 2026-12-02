@@ -2,6 +2,10 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:viewport-fit-sides" content="cover">
 <title>Rewise Survey</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -97,6 +101,7 @@ textarea:focus{outline:none;border-color:var(--accent)}
 .count{text-align:right;font-size:12px}
 .texts{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;max-height:360px;overflow:auto}
 .texts li{padding:10px 12px;border-radius:10px;background:var(--bg);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.fl.other{margin-top:4px}
 .texts small{color:var(--muted);font-weight:700}
 .fbox .opt{background:var(--card)}
 .fbox .opt[aria-pressed="true"]{background:var(--tile-hover)}
@@ -152,116 +157,75 @@ const text = (q, ph) => ({type:"text", q, ph: ph || "Type your answer"});
 const PLACE = ["India: metro city","India: other city or town","Gulf country","Other country abroad"];
 const BOARD = ["CBSE","ICSE","State board","Other"];
 
+const COUNTRY = {other:"Other country abroad",otherQ:"Which country?",otherPh:"For example: Singapore"};
 const SURVEYS = {
   student: {
-    name:"Student", blurb:"Class 9 to 12. Tell us how you really revise.", minutes:7, color:"#4338CA",
+    name:"Student", blurb:"Class 9 to 12. Tell us how you really revise.", minutes:4, color:"#4338CA",
     levels:[
       {name:"About you", qs:[
         one("Which board is your school?", BOARD),
         one("Which class are you in?", ["9","10","11","12"]),
-        one("Where is your school?", PLACE),
-        one("Do you go to tuition?", ["Yes, for all subjects","For some subjects","No"])]},
+        Object.assign(one("Where is your school?", PLACE),COUNTRY)]},
       {name:"How you revise", qs:[
         one("When do you usually start revising for an exam?", ["The day before","2–3 days before","A week before","2+ weeks before","I revise all year"]),
-        many("What do you use most to revise?", ["NCERT textbook","My own notes","Guide books","YouTube","AI chatbot (ChatGPT, Gemini…)","Friends' notes or group chat","Tuition notes","A study app"],3),
-        one("How long can you study in one go before you get distracted?", ["Under 10 min","10–20 min","20–40 min","Over 40 min"]),
-        many("How do you like to learn a new topic?", ["Reading","Watching a video","Listening","Pictures and diagrams","Solving questions","Explaining it to someone"],2)]},
-      {name:"What's hard", qs:[
-        many("What is hardest about revising?", ["Too much to cover","I don't know where to start","Notes are long and boring","I forget what I studied","I don't know what I don't know","My phone distracts me"],2),
-        one("How do you usually feel walking into an exam?", ["1 Very anxious","2","3","4","5 Very confident"]),
-        one("After revising, how sure are you about which chapters you're weak in?", ["1 No idea","2","3","4","5 Very sure"]),
-        many("When revision doesn't go well, what usually goes wrong?", ["I ran out of time","I couldn't understand a topic","My phone distracted me","I studied the wrong things","I was too tired or stressed","Something else"],2),
-        text("Tell us about your last exam revision. What was the hardest part?", "For example: I left Science to the last day and…")]},
-      {name:"Phone and scrolling", qs:[
+        Object.assign(many("What do you use to revise?", ["NCERT textbook","My own notes","Guide books","Tuition notes","YouTube","ChatGPT, Gemini or other AI","BYJU'S","Physics Wallah","Vedantu or Unacademy","Another study app","Other"]),{other:"Other",otherQ:"What else do you use?",otherPh:"For example: Oswaal question bank"}),
+        many("How do you like to learn a new topic?", ["Reading","Watching a video","Listening","Pictures and diagrams","Solving questions","Explaining it to someone"],2),
+        many("What is hardest about revising?", ["Too much to cover","I don't know where to start","Notes are long and boring","I forget what I studied","I don't know my weak chapters","My phone distracts me"],2),
+        one("How do you usually feel walking into an exam?", ["1 Very anxious","2","3","4","5 Very confident"])]},
+      {name:"Phone, apps and AI", qs:[
         one("How much time a day do you spend on your phone for fun (reels, shorts, games)?", ["Under 30 min","30–60 min","1–2 hours","2–3 hours","Over 3 hours"]),
         one("If revision came as 5-minute bites you scroll through, like reels, would you use it?", ["Definitely","Maybe","Probably not","No"]),
-        many("Which of these would you actually use?", ["Short videos","Audio while travelling","Flashcards","Quick quiz","Read-aloud with missing words to fill","Past board questions with feedback"])]},
-      {name:"AI and trust", qs:[
-        one("How often do you use AI chatbots for studying?", ["Daily","Weekly","Rarely","Never"]),
-        one("How much do you trust AI answers for your exams?", ["Fully","Mostly","I sometimes double-check","I don't trust them"]),
-        one("Has an AI answer ever been wrong or not on your syllabus?", ["Often","Once or twice","Never","Not sure"]),
-        one("How much would it matter if every answer showed the NCERT page it came from?", ["A lot","A little","Not at all"])]},
-      {name:"Apps you use today", qs:[
-        many("Which of these have you used for studying?", ["BYJU'S","Physics Wallah","Vedantu","Unacademy","Khan Academy","Doubtnut or Toppr","YouTube channels","ChatGPT, Gemini or other AI","None of these"]),
-        one("How happy are you with the one you use most?", ["1 Not happy","2","3","4","5 Very happy","I don't use any"]),
-        many("What do you dislike about study apps you've tried?", ["Videos are too long","Too expensive","Doesn't match my syllabus","Too many ads or sales calls","Boring","Hard to find what I need","I haven't tried any"],2),
-        text("Which app, channel or website helps you most, and why?", "For example: Physics Wallah, because…"),
-        text("What would make you switch to a new study app?")]},
+        many("What do you dislike about the apps or videos you study from now?", ["Too long","Too expensive","Doesn't match my syllabus","Too many ads or sales calls","Boring","Hard to find what I need","AI answers can be wrong","Nothing, I like them"],2),
+        text("Which app, channel or website helps you most, and why?", "For example: Physics Wallah, because…")]},
       {name:"What would help", qs:[
         many("Which 3 would help you most?", ["Answers only from your syllabus","5-minute bites","A report on your weak chapters","Past board questions with feedback","A study plan up to exam day","A chatbot for doubts"],3),
-        one("Would you share a weekly progress summary with your parents?", ["Yes","Only on good weeks","No"]),
-        one("And with your class or tuition teacher?", ["Yes","Only on good weeks","No"]),
-        one("Have you ever paid for a study app?", ["Yes","No"]),
-        one("What should a perfect study buddy do for you first?", ["Explain topics simply","Tell me what to study next","Quiz me until I'm sure","Keep me away from distractions","Clear my doubts any time","Something else"]),
-        text("If you could design your perfect study app, what is the one thing it must do?"),
-        one("Would you like to try a free study app for 2 weeks?", ["Yes (we'll ask your parent)","No"])]}
+        one("Would you share a weekly progress summary with your parents or teacher?", ["Yes","Only on good weeks","No"]),
+        text("If you could design your perfect study app, what is the one thing it must do?")]}
     ]},
   parent: {
-    name:"Parent", blurb:"For parents and guardians of school students.", minutes:6, color:"#B45309",
+    name:"Parent", blurb:"For parents and guardians of school students.", minutes:4, color:"#B45309",
     levels:[
       {name:"About you", qs:[
-        one("You are the child's:", ["Mother","Father","Guardian"]),
         one("Which class is your child in?", ["Class 1–5","Class 6–8","Class 9","Class 10","Class 11–12"]),
         one("Which board?", BOARD),
-        one("Where do you live?", PLACE)]},
-      {name:"Your child's revision", qs:[
-        one("How involved are you in your child's revision?", ["Every day","Every week","Only just before exams","Rarely"]),
-        many("How do you know how your child is doing before an exam?", ["I ask my child","Tuition teacher","Class teacher","School reports","I don't know until results"]),
+        Object.assign(one("Where do you live?", PLACE),COUNTRY)]},
+      {name:"Your child's studies today", qs:[
         many("What worries you most about exam preparation?", ["Not knowing their weak areas","Too much phone time","Stress and anxiety","Wrong information from the internet or AI","I can't help with the subject myself","Cost of tuition"],2),
-        one("About how much time a day does your child spend on the phone, not for study?", ["Under 1 hour","1–2 hours","2–3 hours","Over 3 hours","Not sure"]),
-        one("How do you feel about your child using AI for studies?", ["Comfortable","Only if it sticks to the syllabus","Uneasy","Against it"]),
-        text("What frustrates you most about your child's exam preparation?")]},
-      {name:"Tuition and apps today", qs:[
-        many("What does your child use for studies now?", ["Tuition centre","Home tutor","BYJU'S","Physics Wallah","Vedantu","Unacademy","YouTube","ChatGPT or other AI","None of these"]),
-        one("Are you happy with the value for money you get from them?", ["Very happy","It's okay","Not happy","We don't pay for any"]),
-        many("Why did you stop, or never buy, a study app?", ["Too expensive","My child didn't use it","Didn't match the syllabus","Pushy sales calls","Too much screen time","Tuition is enough","We still use one"],2),
-        text("Which tutor, app or resource has helped your child most, and why?", "For example: the tuition teacher, because…")]},
-      {name:"Progress updates", qs:[
-        one("Would a WhatsApp summary of what your child studied, and where they need to focus, help you?", ["Very much","Somewhat","Not really"]),
-        many("What should it include?", ["Chapters finished","Quiz scores","Weak chapters","Time spent","How I can help","Nothing, I don't want updates"]),
-        one("How often would you want it?", ["Daily","Weekly","After each subject","Only when there's a problem"]),
-        one("Should the class or tuition teacher get the same summary?", ["Yes","No","My child should decide"])]},
-      {name:"Buying and trust", qs:[
+        Object.assign(many("What does your child use for studies now?", ["Tuition centre","Home tutor","BYJU'S","Physics Wallah","Vedantu or Unacademy","YouTube","ChatGPT or other AI","Another study app","Other"]),{other:"Other",otherQ:"What else does your child use?",otherPh:"For example: school worksheets"}),
         one("How much do you spend each month on tuition and study apps for this child?", ["₹0","Under ₹500","₹500–2,000","₹2,000–5,000","Over ₹5,000"]),
-        one("Have you paid for a study app before?", ["Yes","No"]),
+        one("Are you happy with the value for money you get from them?", ["Very happy","It's okay","Not happy","We don't pay for any"]),
+        one("How do you feel about your child using AI for studies?", ["Comfortable","Only if it sticks to the syllabus","Uneasy","Against it"])]},
+      {name:"Updates and buying", qs:[
+        one("Would a WhatsApp summary of what your child studied, and where they need to focus, help you?", ["Very much","Somewhat","Not really"]),
         one("Would you pay ₹99 a month, or ₹799 a year, for an app like this?", ["Yes","Maybe, after a free trial","Only if it's free","No"]),
         one("Above what monthly price would it feel too expensive?", ["₹49","₹99","₹199","₹299","₹499 or more"]),
         one("Who decides on buying study apps in your home?", ["Me","My child","We decide together"]),
         many("Where do you usually hear about study apps?", ["School or teacher","Other parents or WhatsApp groups","YouTube","Instagram","Tuition centre"]),
         many("What would make you trust a study app?", ["Content matches NCERT and the syllabus","The school or teacher recommends it","Other parents use it","A free trial first","Clear data privacy","Good reviews"],2),
-        text("What would make you pay for a study app instead of more tuition?"),
-        Object.assign(one("Can your child try a free study app for 2 weeks?", ["Yes","No"]),{contact:"Yes"})]}
+        text("What would make you pay for a study app instead of more tuition?")]}
     ]},
   teacher: {
-    name:"Teacher", blurb:"Class, subject, tuition and coaching teachers.", minutes:5, color:"#047857",
+    name:"Teacher", blurb:"Class, subject, tuition and coaching teachers.", minutes:4, color:"#047857",
     levels:[
       {name:"About you", qs:[
         one("You are a:", ["School class teacher","School subject teacher","Tuition teacher","Coaching centre teacher"]),
-        many("Which subjects do you teach?", ["Maths","Science","Social science","English","Hindi or another language","Computer science","Other"]),
         many("Which classes do you teach?", ["1–5","6–8","9","10","11–12"]),
-        one("Which board?", BOARD),
-        one("About how many students do you teach in one class?", ["Under 15","15–30","30–45","Over 45"])]},
+        one("Which board?", BOARD)]},
       {name:"What you see today", qs:[
         many("What are the biggest revision problems you see in students?", ["They don't know what to prioritise","They memorise without understanding","Phone distraction","Gaps from earlier chapters","They use wrong sources or AI","Exam anxiety"],2),
         one("How do you find out each student's weak chapters today?", ["Class tests","Homework","I ask them","I don't have time to track this"]),
         one("How many hours a week do you spend making worksheets or revision material?", ["Under 1","1–3","3–5","Over 5"]),
-        one("How often do you see answers students got from AI that are wrong or off the syllabus?", ["Often","Sometimes","Rarely","Never"]),
-        text("What is the one thing your students struggle with most when revising?")]},
+        one("How often do you see answers students got from AI that are wrong or off the syllabus?", ["Often","Sometimes","Rarely","Never"])]},
       {name:"Apps and resources", qs:[
-        many("Which apps or resources do your students use?", ["BYJU'S","Physics Wallah","Vedantu","Unacademy","Khan Academy","DIKSHA","YouTube","ChatGPT or other AI","I don't know"]),
-        one("How well do these apps match what you teach in class?", ["Very well","Somewhat","Poorly","I don't know"]),
+        Object.assign(many("Which apps or resources do your students use?", ["BYJU'S","Physics Wallah","Vedantu or Unacademy","Khan Academy","DIKSHA","YouTube","ChatGPT or other AI","I don't know","Other"]),{other:"Other",otherQ:"What else do they use?",otherPh:"For example: a coaching centre app"}),
+        one("How well do these match what you teach in class?", ["Very well","Somewhat","Poorly","I don't know"]),
         text("Which app or resource do you trust most for students, and why?")]},
-      {name:"Student summaries", qs:[
-        one("Would a weekly summary of each student's weak chapters help you teach?", ["Very much","Somewhat","Not really"]),
-        one("How would you want it?", ["WhatsApp per student","One class dashboard","Weekly email","I don't want it"]),
-        many("What concerns you about receiving it?", ["Student privacy","Extra workload","Accuracy of the report","Pressure from parents","None"])]},
       {name:"Recommending Rewise", qs:[
+        one("Would a weekly summary of each student's weak chapters help you teach?", ["Very much","Somewhat","Not really"]),
         one("Would you recommend a syllabus-only revision app to your class?", ["Yes","Only if my school approves","No"]),
-        many("What would you need to see first?", ["Content matches NCERT","Free for students","School approval","Clear data privacy","A demo"]),
         one("Who approves apps for students at your school?", ["Principal","Academic coordinator","The teacher decides","Not applicable (tuition)"]),
         many("What should a study app never do?", ["Answer from outside the syllabus","Do homework for students","Show ads","Share student data","Replace the teacher","Add more screen time"],2),
-        text("What would a study app need to do for you to recommend it?"),
-        Object.assign(one("Would you introduce a free 2-week pilot to your class?", ["Yes","Maybe, after a demo","No"]),{contact:"Yes"})]}
+        text("What would a study app need to do for you to recommend it?")]}
     ]}
 };
 // ids follow survey order: s1.., p1.., t1..
@@ -329,25 +293,35 @@ function question(){
   const optBtns=q.opts.map(o=>el("button",{class:"opt"+(isMany?" many":""),type:"button","aria-pressed":String(sel.has(o)),onclick:e=>choose(o,e)},el("span",{class:"mark","aria-hidden":"true"}),el("span",{text:o})));
   function refresh(){
     optBtns.forEach((b,k)=>{const o=q.opts[k]; b.setAttribute("aria-pressed",String(sel.has(o))); b.disabled = isMany && q.max && sel.size>=q.max && !sel.has(o);});
-    lock.disabled = sel.size===0; lock.textContent = isMany ? `Lock it in (${sel.size}${q.max?"/"+q.max:""})` : "Next";
+    if(oBox) oBox.hidden=!needOther();
+    lock.disabled = sel.size===0 || (needOther() && !oIn.value.trim());
+    lock.textContent = isMany&&q.max ? `Next (${sel.size}/${q.max})` : "Next";
   }
+  const oIn=q.other?el("input",{id:"oAns",type:"text",maxlength:"120",placeholder:q.otherPh||"Please specify","aria-label":q.otherQ}):null;
+  const oBox=q.other?el("label",{class:"fl other",for:"oAns"},el("span",{text:q.otherQ}),oIn):null;
+  if(oIn){ oIn.value=state.answers[q.id+"_other"]||""; oIn.addEventListener("input",refresh); }
+  const needOther=()=>q.other&&sel.has(q.other);
   function choose(o,e){
-    if(!isMany){ sel.clear(); sel.add(o); refresh(); commit(e.clientX,e.clientY); return; }
+    if(!isMany && !(q.other&&o===q.other)){ sel.clear(); sel.add(o); refresh(); commit(false); return; }
+    if(!isMany){ sel.clear(); sel.add(o); refresh(); oIn.focus(); return; }
     sel.has(o)?sel.delete(o):sel.add(o); refresh();
   }
-  function commit(x,y){
+  let committed=false;
+  function commit(now){
+    if(committed) return; committed=true;
     state.answers[q.id] = isMany ? q.opts.filter(o=>sel.has(o)) : [...sel][0];
-    setTimeout(next, isMany?150:380);
+    if(needOther()) state.answers[q.id+"_other"]=oIn.value.trim(); else delete state.answers[q.id+"_other"];
+    if(now) next(); else setTimeout(next, 300);
   }
-  lock.addEventListener("click",e=>commit(e.clientX,e.clientY));
+  lock.addEventListener("click",()=>commit(true));
   refresh();
   const card=el("section",{class:"card"},hud(),
     el("div",{class:"question slide"},el("h2",{text:q.q})),
     el("p",{class:"hint",text:hint}),
-    el("div",{class:"opts",role:"group","aria-label":q.q},optBtns),
+    el("div",{class:"opts",role:"group","aria-label":q.q},optBtns), oBox,
     el("div",{class:"actions"},
-      el("button",{class:"btn ghost",type:"button",text:state.i?"Back":"Change role",onclick:()=>{ if(state.i){state.i--;question();} else home(); }}),
-      isMany?lock:el("span")));
+      el("button",{class:"btn ghost",type:"button",text:"Previous",onclick:()=>{ if(state.i){state.i--;question();} else home(); }}),
+      lock));
   app.replaceChildren(card);
   card.querySelector("h2").focus?.();
 }
@@ -365,7 +339,7 @@ function textQuestion(){
     el("p",{class:"hint",text:"Type your own answer, in any language. Optional."}),
     ta, count,
     el("div",{class:"actions"},
-      el("button",{class:"btn ghost",type:"button",text:"Back",onclick:()=>{state.i--;question();}}),go));
+      el("button",{class:"btn ghost",type:"button",text:"Previous",onclick:()=>{state.i--;question();}}),go));
   app.replaceChildren(card);
 }
 function next(){
@@ -400,7 +374,7 @@ function finish(){
     el("div",{class:"fgrid"},fName,fAge),
     isStudent?el("div",{class:"fbox"},el("p",{class:"fq",text:"Whose email and phone will you give?"}),el("div",{class:"opts",role:"group","aria-label":"Whose contact details"},ownerBtns),contactBox,
       el("label",{class:"check",for:"dConsent"},consent,el("span",{text:"My parent or guardian knows I'm sharing these details."}))):contactBox,
-    status, el("div",{class:"actions"},el("button",{class:"btn ghost",type:"button",text:"Back",onclick:question}),send));
+    status, el("div",{class:"actions"},el("button",{class:"btn ghost",type:"button",text:"Previous",onclick:question}),send));
   const emailOk=x=>/^[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/.test(x) && !/\.\./.test(x);
   const typo=x=>{ const d=x.split("@")[1]||""; const m={"gmail.con":"gmail.com","gmial.com":"gmail.com","gmai.com":"gmail.com","gamil.com":"gmail.com","gmail.co":"gmail.com","yahoo.con":"yahoo.com","hotmail.con":"hotmail.com","outlook.con":"outlook.com","gmail.in":"gmail.com"}; return m[d.toLowerCase()]; };
   form.addEventListener("submit",async e=>{
@@ -508,7 +482,8 @@ async function stats(){
         q.opts.map(o=>{ const v=counts[o]||0, pct=n?Math.round(v/n*100):0;
           const lab=el("div",{class:"lab"}); const fill=el("i"); fill.style.width=pct+"%"; lab.append(fill,el("span",{text:o}));
           return el("div",{class:"bar"+(v&&v===maxv?" top":"")},lab,el("div",{class:"val"},`${pct}% `,el("small",{text:"("+v+")"})));
-        }));
+        }),
+        q.other&&by[tab]?.[q.id+"_other"]?el("div",{class:"othertexts"},el("span",{class:"sub",text:`"${q.other}" answers:`}),el("ul",{class:"texts"},Object.entries(by[tab][q.id+"_other"]).sort((a,b)=>b[1]-a[1]).map(([t,c])=>el("li",{},el("span",{text:t}),c>1?el("small",{text:` ×${c}`}):null)))):null);
     })]).flat();
   app.replaceChildren(el("div",{class:"wrap",style:"gap:14px"},
     el("div",{class:"hudrow"},el("h1",{style:"font-size:clamp(28px,6vw,40px)",text:"Survey statistics"}),
