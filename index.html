@@ -8,6 +8,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:viewport-fit-sides" content="cover">
 <title>Rewise Survey</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -104,6 +106,15 @@ textarea:focus{outline:none;border-color:var(--accent)}
 .texts{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;max-height:360px;overflow:auto}
 .texts li{padding:10px 12px;border-radius:10px;background:var(--bg);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
 .fl.other{margin-top:4px}
+.people{display:flex;flex-direction:column;gap:12px}
+.person{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.prow{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--bg);color:var(--accent)}
+.pcontact{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;overflow-wrap:anywhere}
+.pcontact a{color:var(--accent)}
+.pans{display:grid;gap:6px;width:100%;font-size:14px}
+.pans[hidden]{display:none}
+.pans p{margin:0;padding:8px 10px;background:var(--bg);border-radius:10px}
 .texts small{color:var(--muted);font-weight:700}
 .fbox .opt{background:var(--card)}
 .fbox .opt[aria-pressed="true"]{background:var(--tile-hover)}
@@ -484,6 +495,40 @@ function changePass(){
   });
   app.replaceChildren(form); cur.focus();
 }
+function samplePeople(){
+  return [{created_at:new Date().toISOString(),audience:"student",name:"Sample student",age:15,email:null,phone:null,parent_email:"parent@example.com",parent_phone:"+91 9876543210",parent_consent:true,answers:{s1:"CBSE",s2:"10",s5:["YouTube","Other"],s5_other:"Oswaal"}},
+          {created_at:new Date().toISOString(),audience:"teacher",name:"Sample teacher",age:34,email:"teacher@example.com",phone:"+91 9123456780",parent_email:null,parent_phone:null,parent_consent:null,answers:{t1:"Tuition teacher"}}];
+}
+const QMAP = {}; for (const [k,sv] of Object.entries(SURVEYS)) flat(sv).forEach(q=>QMAP[q.id]={...q,kind:k});
+const ansText = (answers,id) => { const v=answers?.[id]; if(v==null) return ""; let t=[].concat(v).join(", "); const o=answers[id+"_other"]; if(o) t+=` (${o})`; return t; };
+const whenText = t => { try{ return new Date(t).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); }catch(e){ return t; } };
+function peopleCsv(rows){
+  const ids=Object.keys(QMAP);
+  const head=["Time","Role","Name","Age","Email","Phone","Contact belongs to","Parent consent",...ids.map(id=>`${id.toUpperCase()} ${QMAP[id].q}`)];
+  const cell=v=>{ let t=v==null?"":String(v); if(/^[=+\-@]/.test(t)) t="'"+t; return /[",\n]/.test(t)?`"${t.replace(/"/g,'""')}"`:t; };
+  const lines=[head.map(cell).join(",")].concat(rows.map(r=>[new Date(r.created_at).toLocaleString("en-IN"),r.audience,r.name,r.age,r.email||r.parent_email,r.phone||r.parent_phone,(r.email||r.phone)?"Self":"Parent or guardian",r.parent_consent==null?"":(r.parent_consent?"Yes":"No"),...ids.map(id=>ansText(r.answers,id))].map(cell).join(",")));
+  const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=el("a",{href:URL.createObjectURL(blob),download:`rewise-survey-${new Date().toISOString().slice(0,10)}.csv`}); document.body.append(a); a.click(); a.remove();
+}
+function peopleView(rows){
+  const name={student:"Student",parent:"Parent",teacher:"Teacher"};
+  const list=rows.map(r=>{
+    const own=!!(r.email||r.phone);
+    const det=el("div",{class:"pans",hidden:""}, Object.keys(r.answers||{}).filter(id=>!id.endsWith("_other")).map(id=>el("p",{},el("b",{text:(QMAP[id]?`${id.slice(1)}. ${QMAP[id].q}`:id)+" "}),el("span",{text:ansText(r.answers,id)}))));
+    const btn=el("button",{class:"navlink",type:"button",text:"View answers",onclick:()=>{det.hidden=!det.hidden; btn.textContent=det.hidden?"View answers":"Hide answers";}});
+    return el("div",{class:"person"},
+      el("div",{class:"prow"},el("b",{text:r.name||"(no name)"}),el("span",{class:"pill",text:name[r.audience]||r.audience}),el("span",{class:"sub",text:(r.age?`Age ${r.age} · `:"")+whenText(r.created_at)})),
+      el("div",{class:"pcontact"},
+        el("span",{text:"✉ "},el("a",{href:"mailto:"+(r.email||r.parent_email||""),text:r.email||r.parent_email||"—"})),
+        el("span",{text:"☎ "},el("a",{href:"tel:"+String(r.phone||r.parent_phone||"").replace(/\s/g,""),text:r.phone||r.parent_phone||"—"})),
+        el("span",{class:"sub",text:own?"Own contact":"Parent's contact"+(r.parent_consent?" · consent given":"")})),
+      btn, det);
+  });
+  return el("div",{class:"people"},
+    el("div",{class:"hudrow"},el("p",{class:"sub",text:`${rows.length} people left their details. Only you can see this page.`}),
+      el("button",Object.assign({class:"btn",type:"button",text:"Download CSV",onclick:()=>peopleCsv(rows)},rows.length?{}:{disabled:""}))),
+    rows.length?list:el("p",{class:"empty",text:"No one has left details yet."}));
+}
 async function stats(){
   navBtn.hidden=false; navBtn.textContent="Back to survey"; navBtn.onclick=()=>{location.hash="";};
   if(LIVE && !getPass()) return passForm();
@@ -494,8 +539,14 @@ async function stats(){
     if(e.code==="28P01"){ setPass(""); return passForm("That passphrase didn't work. Try again."); } app.replaceChildren(el("section",{class:"card"},el("p",{class:"empty",text:"Couldn't load statistics. Check your internet connection, then tap Refresh."}),el("button",{class:"btn",type:"button",text:"Refresh",onclick:stats}))); return; }
   const by={}; data.rows.forEach(r=>{ (by[r.audience]??={}); (by[r.audience][r.question]??={}); by[r.audience][r.question][r.option]=Number(r.n); });
   const total=k=>(by[k]?.["_total"]?.[""])||0;
-  const tabs=el("div",{class:"tabs",role:"tablist"},Object.entries(SURVEYS).map(([k,s])=>el("button",{class:"tab",type:"button",role:"tab","aria-selected":String(k===tab),onclick:()=>{stats.tab=k;stats();},text:`${s.name}s (${total(k)})`})));
-  const s=SURVEYS[tab], n=total(tab);
+  const tabs=el("div",{class:"tabs",role:"tablist"},Object.entries(SURVEYS).map(([k,s])=>el("button",{class:"tab",type:"button",role:"tab","aria-selected":String(k===tab),onclick:()=>{stats.tab=k;stats();},text:`${s.name}s (${total(k)})`})),
+    el("button",{class:"tab",type:"button",role:"tab","aria-selected":String(tab==="people"),onclick:()=>{stats.tab="people";stats();},text:"People and contacts"}));
+  if(tab==="people"){
+    let people; try{ people = LIVE ? await sb("rpc/survey_respondents",{pass:getPass()}) : samplePeople(); }
+    catch(e){ if(e.code==="28P01"){ setPass(""); return passForm("That passphrase didn't work. Try again."); } people=null; }
+    return statsShell(data, by, total, tabs, people?peopleView(people):el("p",{class:"empty",text:"Couldn't load people. Tap Refresh."}));
+  }
+  const s=SURVEYS[tab]||SURVEYS.student, n=total(tab);
   const sections = s.levels.map((L,li)=>[el("h3",{class:"sect",text:`Section ${li+1}: ${L.name}`}),
     ...L.qs.map(q=>{
       const counts=by[tab]?.[q.id]||{}; const answered=Object.values(counts).reduce((a,b)=>a+b,0);
@@ -513,6 +564,9 @@ async function stats(){
         }),
         q.other&&by[tab]?.[q.id+"_other"]?el("div",{class:"othertexts"},el("span",{class:"sub",text:`"${q.other}" answers:`}),el("ul",{class:"texts"},Object.entries(by[tab][q.id+"_other"]).sort((a,b)=>b[1]-a[1]).map(([t,c])=>el("li",{},el("span",{text:t}),c>1?el("small",{text:` ×${c}`}):null)))):null);
     })]).flat();
+  statsShell(data, by, total, tabs, n?sections:el("p",{class:"empty",text:"No answers from this group yet. Share the survey link to collect some."}));
+}
+function statsShell(data, by, total, tabs, body){
   app.replaceChildren(el("div",{class:"wrap",style:"gap:14px"},
     el("div",{class:"hudrow"},el("h1",{style:"font-size:clamp(28px,6vw,40px)",text:"Survey statistics"}),
       el("div",{style:"display:flex;gap:8px"},el("button",{class:"navlink",type:"button",text:"Refresh",onclick:stats}),
@@ -520,7 +574,7 @@ async function stats(){
     data.sample?el("p",{class:"banner",text:"Sample data. Connect the database to see real answers here."}):null,
     el("div",{class:"kpis"},Object.entries(SURVEYS).map(([k,s2])=>el("div",{class:"kpi"},el("b",{text:String(total(k))}),el("span",{text:s2.name+" responses"}))),
       el("div",{class:"kpi"},el("b",{text:String(Object.keys(SURVEYS).reduce((a,k)=>a+total(k),0))}),el("span",{text:"Total responses"}))),
-    tabs, n?sections:el("p",{class:"empty",text:"No answers from this group yet. Share the quest link to collect some."})));
+    tabs, body));
 }
 
 /* ---- routing ---- */
