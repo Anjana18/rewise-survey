@@ -6,6 +6,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:viewport-fit-sides" content="cover">
 <title>Rewise Survey</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -456,6 +458,32 @@ function passForm(msg){
   form.addEventListener("submit",e=>{e.preventDefault(); setPass(input.value.trim()); stats();});
   app.replaceChildren(form); input.focus();
 }
+function changePass(){
+  navBtn.hidden=false; navBtn.textContent="Back to statistics"; navBtn.onclick=()=>{location.hash="#stats";};
+  const mk=(id,ph,ac)=>el("input",{type:"password",id,placeholder:ph,autocomplete:ac,required:""});
+  const cur=mk("cpOld","Current passphrase","current-password"), n1=mk("cpNew","New passphrase (at least 8 characters)","new-password"), n2=mk("cpNew2","Type the new passphrase again","new-password");
+  const status=el("p",{class:"hint",role:"status"});
+  const btn=el("button",{class:"btn",type:"submit",text:"Change passphrase"});
+  const form=el("form",{class:"card center slide"},
+    el("span",{class:"eyebrow",text:"Private"}), el("h2",{text:"Change passphrase"}),
+    el("p",{text:"Only you will know the new passphrase. It is saved only in scrambled form, so nobody can read it back, and the old one stops working."}),
+    cur,n1,n2,status,btn);
+  form.addEventListener("submit",async e=>{
+    e.preventDefault(); status.textContent="";
+    if(n1.value.length<8){ status.textContent="The new passphrase needs at least 8 characters."; return; }
+    if(n1.value!==n2.value){ status.textContent="The two new passphrases don't match."; return; }
+    if(!LIVE){ status.textContent="Preview mode: connect the database first."; return; }
+    btn.disabled=true; btn.textContent="Saving…";
+    try{ await sb("rpc/change_stats_pass",{old_pass:cur.value,new_pass:n1.value});
+      setPass(""); cur.value=n1.value=n2.value="";
+      form.replaceChildren(el("span",{class:"eyebrow",text:"Private"}),el("h2",{text:"Passphrase changed"}),
+        el("p",{text:"Use your new passphrase from now on. The old one no longer works."}),
+        el("button",{class:"btn",type:"button",text:"Open statistics",onclick:()=>{location.hash="#stats";}}));
+    }catch(err){ btn.disabled=false; btn.textContent="Change passphrase";
+      status.textContent = err.code==="28P01" ? "The current passphrase is wrong." : err.code==="22023" ? "The new passphrase needs at least 8 characters." : "Couldn't save. Check your internet connection and try again."; }
+  });
+  app.replaceChildren(form); cur.focus();
+}
 async function stats(){
   navBtn.hidden=false; navBtn.textContent="Back to survey"; navBtn.onclick=()=>{location.hash="";};
   if(LIVE && !getPass()) return passForm();
@@ -487,7 +515,8 @@ async function stats(){
     })]).flat();
   app.replaceChildren(el("div",{class:"wrap",style:"gap:14px"},
     el("div",{class:"hudrow"},el("h1",{style:"font-size:clamp(28px,6vw,40px)",text:"Survey statistics"}),
-      el("button",{class:"navlink",type:"button",text:"Refresh",onclick:stats})),
+      el("div",{style:"display:flex;gap:8px"},el("button",{class:"navlink",type:"button",text:"Refresh",onclick:stats}),
+        el("button",{class:"navlink",type:"button",text:"Change passphrase",onclick:()=>{location.hash="#change-pass";}}))),
     data.sample?el("p",{class:"banner",text:"Sample data. Connect the database to see real answers here."}):null,
     el("div",{class:"kpis"},Object.entries(SURVEYS).map(([k,s2])=>el("div",{class:"kpi"},el("b",{text:String(total(k))}),el("span",{text:s2.name+" responses"}))),
       el("div",{class:"kpi"},el("b",{text:String(Object.keys(SURVEYS).reduce((a,k)=>a+total(k),0))}),el("span",{text:"Total responses"}))),
@@ -495,8 +524,8 @@ async function stats(){
 }
 
 /* ---- routing ---- */
-function route(){ if(location.hash==="#stats") stats(); else if(!state) home(); }
-addEventListener("hashchange",()=>{ if(location.hash!=="#stats" && state) { question(); navBtn.textContent="Quit"; navBtn.onclick=()=>{home();}; return; } route(); });
+function route(){ if(location.hash==="#stats") stats(); else if(location.hash==="#change-pass") changePass(); else if(!state) home(); }
+addEventListener("hashchange",()=>{ if(location.hash!=="#stats" && location.hash!=="#change-pass" && state) { question(); navBtn.textContent="Quit"; navBtn.onclick=()=>{home();}; return; } route(); });
 route();
 </script>
 </body>
