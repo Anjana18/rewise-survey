@@ -10,6 +10,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:viewport-fit-sides" content="cover">
 <title>Rewise Survey</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -367,25 +368,25 @@ function finish(){
   const field=(id,label,type,extra={})=>{ const inp=el("input",{id,type,...extra}); return [el("label",{class:"fl",for:id},el("span",{text:label}),inp),inp]; };
   const [fName,iName]=field("dName","Your name","text",{autocomplete:"name",maxlength:"80",required:""});
   const [fAge,iAge]=field("dAge","Your age","number",{min:"5",max:"100",inputmode:"numeric",required:""});
-  const [fEmail,iEmail]=field("dEmail","Email","email",{autocomplete:"email",maxlength:"120",required:""});
+  const [fEmail,iEmail]=field("dEmail","Email (optional)","email",{autocomplete:"email",maxlength:"120"});
   const sCode=el("select",{id:"dCode","aria-label":"Country code"},CODES.map(([c,n])=>el("option",{value:c,text:`${n} ${c}`})));
-  const iPhone=el("input",{id:"dPhone",type:"tel",inputmode:"numeric",autocomplete:"tel-national",maxlength:"14",required:"",placeholder:"Mobile number"});
-  const fPhone=el("div",{class:"fl"},el("label",{for:"dPhone",text:"Phone number"}),el("div",{class:"phone"},sCode,iPhone));
+  const iPhone=el("input",{id:"dPhone",type:"tel",inputmode:"numeric",autocomplete:"tel-national",maxlength:"14",placeholder:"Mobile number"});
+  const fPhone=el("div",{class:"fl"},el("label",{for:"dPhone",text:"Phone number (optional)"}),el("div",{class:"phone"},sCode,iPhone));
   const ownerLabel=el("span",{text:"Email and phone"});
   let owner=isStudent?null:"self";
-  const ownerBtns=isStudent?[["self","My own"],["parent","My parent's or guardian's"]].map(([v,t])=>el("button",{class:"opt",type:"button","aria-pressed":"false",onclick:()=>{owner=v; ownerBtns.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v))); contactBox.hidden=false; fEmail.firstChild.textContent=v==="parent"?"Parent or guardian's email":"Your email"; fPhone.firstChild.textContent=v==="parent"?"Parent or guardian's phone":"Your phone"; status.textContent="";}},el("span",{class:"mark","aria-hidden":"true"}),el("span",{text:t}))):[];
+  const ownerBtns=isStudent?[["self","My own"],["parent","My parent's or guardian's"]].map(([v,t])=>el("button",{class:"opt",type:"button","aria-pressed":"false",onclick:()=>{owner=v; ownerBtns.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v))); fEmail.firstChild.textContent=v==="parent"?"Parent or guardian's email (optional)":"Your email (optional)"; fPhone.firstChild.textContent=v==="parent"?"Parent or guardian's phone (optional)":"Your phone (optional)"; status.textContent="";}},el("span",{class:"mark","aria-hidden":"true"}),el("span",{text:t}))):[];
   ownerBtns.forEach((b,k)=>b.dataset.v=k?"parent":"self");
   const consent=el("input",{type:"checkbox",id:"dConsent"});
   const contactBox=el("div",{class:"fgrid"},fEmail,fPhone);
-  if(isStudent) contactBox.hidden=true; else { fEmail.firstChild.textContent="Your email"; fPhone.firstChild.textContent="Your phone"; }
+  if(!isStudent){ fEmail.firstChild.textContent="Your email (optional)"; fPhone.firstChild.textContent="Your phone (optional)"; }
   const status=el("p",{class:"hint",role:"status"});
   const send=el("button",{class:"btn",type:"submit",text:"Submit"});
   const form=el("form",{class:"card slide",novalidate:""},
     el("span",{class:"eyebrow",text:"Last step · Your details"}),
     el("h2",{text:"About you"}),
-    el("p",{class:"hint",text:"Only the Rewise research team sees these details. We use them to follow up about this study and the free trial, and we never share them."}),
+    el("p",{class:"hint",text:"Email and phone are optional. If you share them, only the Rewise research team sees them, to follow up about this study. We never share them."}),
     el("div",{class:"fgrid"},fName,fAge),
-    isStudent?el("div",{class:"fbox"},el("p",{class:"fq",text:"Whose email and phone will you give?"}),el("div",{class:"opts",role:"group","aria-label":"Whose contact details"},ownerBtns),contactBox,
+    isStudent?el("div",{class:"fbox"},el("p",{class:"fq",text:"If you share an email or phone, whose is it?"}),el("div",{class:"opts",role:"group","aria-label":"Whose contact details"},ownerBtns),contactBox,
       el("label",{class:"check",for:"dConsent"},consent,el("span",{text:"My parent or guardian knows I'm sharing these details."}))):contactBox,
     status, el("div",{class:"actions"},el("button",{class:"btn ghost",type:"button",text:"Previous",onclick:question}),send));
   const emailOk=x=>/^[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/.test(x) && !/\.\./.test(x);
@@ -397,18 +398,16 @@ function finish(){
     let err="";
     if(!iName.value.trim()) err="Please enter your name.";
     else if(!(age>=5&&age<=100)) err="Please enter your age as a number.";
-    else if(isStudent && !owner) err="Choose whose email and phone you're giving.";
-    else if(!email) err="Please enter an email address.";
-    else if(!emailOk(email)) err="That email isn't valid. It should look like name@example.com.";
-    else if(typo(email)) err=`Did you mean ${email.split("@")[0]}@${typo(email)}? Please check the email.`;
-    else if(!digits) err="Please enter a phone number.";
-    else if(!/^\d+$/.test(digits)) err="Use digits only for the phone number. The country code is picked from the list.";
-    else if(!code[2].test(digits)) err=`That doesn't look like a valid mobile number for ${code[1]}. Check the digits and the country code.`;
-    else if(isStudent && age<18 && !consent.checked) err="Please tick the box to confirm your parent or guardian knows.";
+    else if(email && !emailOk(email)) err="That email isn't valid. It should look like name@example.com, or leave it empty.";
+    else if(email && typo(email)) err=`Did you mean ${email.split("@")[0]}@${typo(email)}? Please check the email.`;
+    else if(digits && !/^\d+$/.test(digits)) err="Use digits only for the phone number. The country code is picked from the list.";
+    else if(digits && !code[2].test(digits)) err=`That doesn't look like a valid mobile number for ${code[1]}. Check the digits, or leave it empty.`;
+    else if(isStudent && (email||digits) && !owner) err="Choose whose email and phone you're giving.";
+    else if(isStudent && (email||digits) && age<18 && !consent.checked) err="Please tick the box to confirm your parent or guardian knows.";
     if(err){ status.textContent=err; return; }
-    const phone=code[0]+" "+digits, parent=owner==="parent";
-    const d={name:iName.value.trim(),age,email:parent?null:email,phone:parent?null:phone,
-      parent_email:parent?email:null,parent_phone:parent?phone:null,parent_consent:isStudent?consent.checked:false};
+    const phone=digits?code[0]+" "+digits:null, parent=owner==="parent", em=email||null;
+    const d={name:iName.value.trim(),age,email:parent?null:em,phone:parent?null:phone,
+      parent_email:parent?em:null,parent_phone:parent?phone:null,parent_consent:isStudent?consent.checked:false};
     send.disabled=true; status.textContent="Saving your answers…";
     try{ await save(state.kind,state.answers,d); done(); }
     catch(e2){ send.disabled=false; status.textContent="Couldn't save. Check your internet connection and tap Submit again."; }
@@ -506,7 +505,7 @@ function peopleCsv(rows){
   const ids=Object.keys(QMAP);
   const head=["Time","Role","Name","Age","Email","Phone","Contact belongs to","Parent consent",...ids.map(id=>`${id.toUpperCase()} ${QMAP[id].q}`)];
   const cell=v=>{ let t=v==null?"":String(v); if(/^[=+\-@]/.test(t)) t="'"+t; return /[",\n]/.test(t)?`"${t.replace(/"/g,'""')}"`:t; };
-  const lines=[head.map(cell).join(",")].concat(rows.map(r=>[new Date(r.created_at).toLocaleString("en-IN"),r.audience,r.name,r.age,r.email||r.parent_email,r.phone||r.parent_phone,(r.email||r.phone)?"Self":"Parent or guardian",r.parent_consent==null?"":(r.parent_consent?"Yes":"No"),...ids.map(id=>ansText(r.answers,id))].map(cell).join(",")));
+  const lines=[head.map(cell).join(",")].concat(rows.map(r=>[new Date(r.created_at).toLocaleString("en-IN"),r.audience,r.name,r.age,r.email||r.parent_email,r.phone||r.parent_phone,(r.email||r.phone)?"Self":(r.parent_email||r.parent_phone)?"Parent or guardian":"None shared",r.parent_consent==null?"":(r.parent_consent?"Yes":"No"),...ids.map(id=>ansText(r.answers,id))].map(cell).join(",")));
   const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=el("a",{href:URL.createObjectURL(blob),download:`rewise-survey-${new Date().toISOString().slice(0,10)}.csv`}); document.body.append(a); a.click(); a.remove();
 }
@@ -521,7 +520,7 @@ function peopleView(rows){
       el("div",{class:"pcontact"},
         el("span",{text:"✉ "},el("a",{href:"mailto:"+(r.email||r.parent_email||""),text:r.email||r.parent_email||"—"})),
         el("span",{text:"☎ "},el("a",{href:"tel:"+String(r.phone||r.parent_phone||"").replace(/\s/g,""),text:r.phone||r.parent_phone||"—"})),
-        el("span",{class:"sub",text:own?"Own contact":"Parent's contact"+(r.parent_consent?" · consent given":"")})),
+        el("span",{class:"sub",text:!(r.email||r.phone||r.parent_email||r.parent_phone)?"No contact shared":own?"Own contact":"Parent's contact"+(r.parent_consent?" · consent given":"")})),
       btn, det);
   });
   return el("div",{class:"people"},
